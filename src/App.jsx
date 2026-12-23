@@ -1,0 +1,756 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  motion, AnimatePresence, useScroll, useTransform, useInView,
+  useMotionValue, useSpring,
+} from "framer-motion";
+import {
+  ArrowDown, ArrowUp, ArrowUpRight, BrainCircuit, Check, Code2, Copy,
+  Download, FolderGit2, Mail, MapPin, Menu, Moon, Phone, Send, Server,
+  Sparkles, Sun, Wrench, X,
+} from "lucide-react";
+import { profile, copy, projects, skillGroups, journey, certifications, languages } from "./data.js";
+
+const ICONS = { BrainCircuit, Code2, Server, Wrench };
+const EASE = [0.22, 1, 0.36, 1];
+
+
+
+function Preloader({ done }) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const t0 = performance.now();
+    let raf;
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / 1100);
+      setN(Math.round(p * 100));
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else setTimeout(done, 250);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [done]);
+  return (
+    <motion.div className="preloader" exit={{ y: "-100%" }} transition={{ duration: 0.7, ease: EASE }}>
+      <div className="preloader-inner">
+        <span className="preloader-name">MOHAMED AMINE RAHMANI</span>
+        <span className="preloader-role">AI × FULL-STACK — PORTFOLIO ©2026</span>
+        <div className="preloader-bar"><div style={{ width: `${n}%` }} /></div>
+        <span className="preloader-count">{n}%</span>
+      </div>
+    </motion.div>
+  );
+}
+
+function Cursor() {
+  const x = useMotionValue(-100), y = useMotionValue(-100);
+  const sx = useSpring(x, { stiffness: 400, damping: 35 });
+  const sy = useSpring(y, { stiffness: 400, damping: 35 });
+  const [hot, setHot] = useState(false);
+  useEffect(() => {
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    const move = (e) => {
+      x.set(e.clientX); y.set(e.clientY);
+      setHot(!!e.target.closest("a,button,[data-hot]"));
+    };
+    window.addEventListener("mousemove", move);
+    return () => window.removeEventListener("mousemove", move);
+  }, [x, y]);
+  return <motion.div className={`cursor ${hot ? "cursor-hot" : ""}`} style={{ x: sx, y: sy }} aria-hidden />;
+}
+
+function NeuralCanvas() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas.getContext("2d");
+    let w, h, raf, nodes = [];
+    const mouse = { x: -9999, y: -9999 };
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const resize = () => {
+      const r = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = r.width; h = r.height;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.min(90, Math.floor((w * h) / 16000));
+      nodes = Array.from({ length: count }, () => ({
+        x: Math.random() * w, y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.35, vy: (Math.random() - 0.5) * 0.35,
+        r: Math.random() * 1.8 + 0.8,
+      }));
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, w, h);
+      const ink = document.documentElement.dataset.theme === "dark" ? "244,242,236" : "14,14,14";
+      for (const p of nodes) {
+        p.x += p.vx; p.y += p.vy;
+        const dx = p.x - mouse.x, dy = p.y - mouse.y;
+        if (dx * dx + dy * dy < 16000) { p.x += dx * 0.012; p.y += dy * 0.012; }
+        if (p.x < 0 || p.x > w) p.vx *= -1;
+        if (p.y < 0 || p.y > h) p.vy *= -1;
+        p.x = Math.max(0, Math.min(w, p.x)); p.y = Math.max(0, Math.min(h, p.y));
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j];
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const d = dx * dx + dy * dy;
+          if (d < 15000) {
+            ctx.strokeStyle = `rgba(${ink},${0.16 * (1 - d / 15000)})`;
+            ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+      }
+      for (const p of nodes) {
+        ctx.fillStyle = `rgba(${ink},0.55)`;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      if (!reduced) raf = requestAnimationFrame(draw);
+    };
+    const onMove = (e) => {
+      const r = canvas.getBoundingClientRect();
+      mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+    };
+    resize(); draw();
+    window.addEventListener("resize", resize);
+    window.addEventListener("mousemove", onMove);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("mousemove", onMove);
+    };
+  }, []);
+  return <canvas ref={ref} className="neural" aria-hidden />;
+}
+
+function Reveal({ children, delay = 0, className = "", as = "div" }) {
+  const M = motion[as] || motion.div;
+  return (
+    <M className={className}
+      initial={{ opacity: 0, y: 36 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.8, delay, ease: EASE }}>
+      {children}
+    </M>
+  );
+}
+
+function MaskedLine({ children, delay = 0, className = "" }) {
+  return (
+    <span className="line-mask">
+      <motion.span className={className}
+        initial={{ y: "112%" }} whileInView={{ y: 0 }} viewport={{ once: true }}
+        transition={{ duration: 0.9, delay, ease: EASE }}>{children}</motion.span>
+    </span>
+  );
+}
+
+function SectionHead({ label, titleA, titleB }) {
+  return (
+    <div className="section-head">
+      <Reveal><span className="mono-label">{label}</span></Reveal>
+      <h2 className="section-title">
+        <MaskedLine>{titleA}</MaskedLine>
+        <MaskedLine delay={0.08} className="serif-accent">{titleB}</MaskedLine>
+      </h2>
+    </div>
+  );
+}
+
+function Counter({ value, suffix }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true });
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    const t0 = performance.now();
+    let raf;
+    const tick = (t) => {
+      const p = Math.min(1, (t - t0) / 1200);
+      setN(Math.round(value * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [inView, value]);
+  return <span ref={ref}>{n}{suffix}</span>;
+}
+
+function Magnetic({ children, className = "", ...props }) {
+  const ref = useRef(null);
+  const x = useMotionValue(0), y = useMotionValue(0);
+  const sx = useSpring(x, { stiffness: 200, damping: 16 });
+  const sy = useSpring(y, { stiffness: 200, damping: 16 });
+  return (
+    <motion.a ref={ref} className={className} style={{ x: sx, y: sy }}
+      onMouseMove={(e) => {
+        const r = ref.current.getBoundingClientRect();
+        x.set((e.clientX - r.left - r.width / 2) * 0.25);
+        y.set((e.clientY - r.top - r.height / 2) * 0.25);
+      }}
+      onMouseLeave={() => { x.set(0); y.set(0); }}
+      {...props}>
+      {children}
+    </motion.a>
+  );
+}
+
+function ProjectVisual({ type, accent }) {
+  const common = { fill: "none", stroke: accent, strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+  return (
+    <svg viewBox="0 0 400 240" className="project-svg" aria-hidden>
+      <defs>
+        <pattern id={`grid-${type}`} width="28" height="28" patternUnits="userSpaceOnUse">
+          <path d="M28 0H0V28" fill="none" stroke="currentColor" strokeOpacity="0.08" />
+        </pattern>
+      </defs>
+      <rect width="400" height="240" fill={`url(#grid-${type})`} />
+      {type === "bank" && (
+        <g {...common}>
+          <path d="M200 34 L292 74 V128 C292 172 252 198 200 212 C148 198 108 172 108 128 V74 Z" />
+          <path d="M200 58 V188 M168 92 H224 a18 18 0 0 1 0 36 H176 a18 18 0 0 0 0 36 H232" strokeWidth="7" />
+          <circle cx="108" cy="74" r="5" fill={accent} stroke="none" />
+          <circle cx="292" cy="74" r="5" fill={accent} stroke="none" />
+        </g>
+      )}
+      {type === "clusters" && (
+        <g>
+          {[[110,70],[140,95],[95,110],[160,60],[130,130],[275,150],[305,120],[250,180],[320,175],[285,95],[205,120]].map(([cx, cy], i) => (
+            <circle key={i} cx={cx} cy={cy} r={i === 10 ? 7 : 5}
+              fill={i < 5 ? accent : "currentColor"} fillOpacity={i < 5 ? 1 : 0.6}
+              className="pulse-dot" style={{ animationDelay: `${i * 0.18}s` }} />
+          ))}
+          <ellipse cx="128" cy="96" rx="62" ry="48" {...common} strokeDasharray="5 6" />
+          <ellipse cx="288" cy="148" rx="62" ry="52" {...common} stroke="currentColor" strokeOpacity="0.4" strokeDasharray="5 6" />
+        </g>
+      )}
+      {type === "chart" && (
+        <g {...common}>
+          <path d="M56 196 H352 M56 196 V44" stroke="currentColor" strokeOpacity="0.35" />
+          <path d="M66 196 L126 172 L176 182 L236 140 L292 150 L344 104 L344 196 Z" fill={accent} fillOpacity="0.16" stroke="none" />
+          <path d="M66 172 L126 138 L176 150 L236 96 L292 108 L344 52" strokeWidth="4" />
+          {[[126,138],[236,96],[344,52]].map(([cx, cy], i) => (
+            <circle key={i} cx={cx} cy={cy} r="6" fill={accent} stroke="none" />
+          ))}
+        </g>
+      )}
+      {type === "car" && (
+        <g {...common} strokeWidth="3">
+          <path d="M52 158 L74 112 Q80 98 98 96 L138 92 L172 58 Q180 50 196 50 L258 50 Q272 50 282 62 L312 94 L338 100 Q352 104 352 120 L352 158" />
+          <path d="M52 158 H96 M140 158 H262 M306 158 H352" />
+          <circle cx="118" cy="158" r="22" /><circle cx="284" cy="158" r="22" />
+          <circle cx="118" cy="158" r="7" fill={accent} stroke="none" />
+          <circle cx="284" cy="158" r="7" fill={accent} stroke="none" />
+          <path d="M176 92 L200 60 H250 L276 92 Z" strokeOpacity="0.6" />
+          <path d="M40 196 H360" strokeDasharray="14 12" stroke="currentColor" strokeOpacity="0.35" />
+        </g>
+      )}
+      {type === "chat" && (
+        <g {...common}>
+          <rect x="66" y="52" width="196" height="66" rx="18" />
+          <path d="M104 118 L96 146 L132 118" />
+          <rect x="150" y="128" width="196" height="66" rx="18" stroke="currentColor" strokeOpacity="0.45" />
+          <path d="M306 194 L316 220 L282 194" stroke="currentColor" strokeOpacity="0.45" />
+          {[98, 130, 162].map((cx, i) => (
+            <circle key={cx} cx={cx} cy="85" r="7" fill={accent} stroke="none"
+              className="pulse-dot" style={{ animationDelay: `${i * 0.22}s` }} />
+          ))}
+          <path d="M182 152 H318 M182 172 H272" stroke="currentColor" strokeOpacity="0.45" strokeWidth="5" />
+        </g>
+      )}
+      {type === "cards" && (
+        <g {...common}>
+          <rect x="118" y="42" width="118" height="162" rx="14" transform="rotate(-10 177 123)" />
+          <rect x="178" y="42" width="118" height="162" rx="14" transform="rotate(9 237 123)" stroke="currentColor" strokeOpacity="0.5" />
+          <text x="152" y="108" fontSize="44" fontWeight="800" fill={accent} stroke="none" transform="rotate(-10 177 123)">A</text>
+          <text x="218" y="108" fontSize="44" fontWeight="800" fill="currentColor" fillOpacity="0.75" stroke="none" transform="rotate(9 237 123)">K</text>
+          <path d="M322 58 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5 Z" fill={accent} stroke="none" className="pulse-dot" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+function Nav({ t, lang, setLang, theme, setTheme }) {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 40);
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  const links = [["#work", t.nav.work], ["#about", t.nav.about], ["#skills", t.nav.skills], ["#journey", t.nav.journey], ["#contact", t.nav.contact]];
+  return (
+    <header className={`nav ${scrolled ? "nav-scrolled" : ""}`}>
+      <a href="#top" className="logo" aria-label="Home">
+        <span className="logo-mark">MAR</span><span className="logo-dot">.</span>
+      </a>
+      <nav className={`nav-links ${open ? "open" : ""}`}>
+        {links.map(([href, label]) => (
+          <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>
+        ))}
+      </nav>
+      <div className="nav-actions">
+        <button className="pill-btn" onClick={() => setLang(lang === "en" ? "fr" : "en")} aria-label="Switch language">
+          {lang === "en" ? "FR" : "EN"}
+        </button>
+        <button className="icon-btn" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Switch theme">
+          {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
+        <a className="nav-cta" href="#contact">{t.nav.contact} <ArrowUpRight size={15} /></a>
+        <button className="icon-btn burger" onClick={() => setOpen(!open)} aria-label="Menu">
+          {open ? <X size={19} /> : <Menu size={19} />}
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function Hero({ t, started }) {
+  const [role, setRole] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setRole((r) => (r + 1) % t.roles.length), 2200);
+    return () => clearInterval(id);
+  }, [t.roles.length]);
+  const line = (text, delay, cls = "") => (
+    <span className="line-mask">
+      <motion.span className={cls} initial={{ y: "112%" }}
+        animate={started ? { y: 0 } : {}} transition={{ duration: 1, delay, ease: EASE }}>
+        {text}
+      </motion.span>
+    </span>
+  );
+  return (
+    <section className="hero" id="top">
+      <NeuralCanvas />
+      <div className="hero-glow" aria-hidden />
+      <div className="hero-content">
+        <motion.div className="hero-top"
+          initial={{ opacity: 0, y: 16 }} animate={started ? { opacity: 1, y: 0 } : {}}
+          transition={{ delay: 0.15, duration: 0.7, ease: EASE }}>
+          <span className="badge"><span className="badge-dot" />{t.available}</span>
+          <span className="mono-label hero-kicker">{t.heroKicker}</span>
+        </motion.div>
+        <h1 className="hero-title">
+          {line(t.heroLine1, 0.25)}
+          {line(t.heroLine2, 0.37, "hero-outline")}
+          <span className="line-mask">
+            <motion.span initial={{ y: "112%" }} animate={started ? { y: 0 } : {}}
+              transition={{ duration: 1, delay: 0.49, ease: EASE }}>
+              {t.heroLine3}<span className="hero-reg">®</span>
+            </motion.span>
+          </span>
+        </h1>
+        <div className="hero-bottom">
+          <motion.div className="hero-serif-block"
+            initial={{ opacity: 0, y: 24 }} animate={started ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.75, duration: 0.8, ease: EASE }}>
+            <p className="hero-serif">{t.heroSerif}<br /><em>{t.heroSerif2}</em></p>
+            <p className="hero-role">
+              <Sparkles size={16} />
+              <AnimatePresence mode="wait">
+                <motion.span key={role} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+                  exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.35 }}>
+                  {t.roles[role]}
+                </motion.span>
+              </AnimatePresence>
+            </p>
+          </motion.div>
+          <motion.div className="hero-side"
+            initial={{ opacity: 0, y: 24 }} animate={started ? { opacity: 1, y: 0 } : {}}
+            transition={{ delay: 0.9, duration: 0.8, ease: EASE }}>
+            <p className="hero-sub">{t.heroSub}</p>
+            <div className="hero-ctas">
+              <Magnetic href="#work" className="btn btn-dark">{t.viewWork} <ArrowDown size={16} /></Magnetic>
+              <Magnetic href={profile.cv} download className="btn btn-ghost"><Download size={16} /> {t.downloadCv}</Magnetic>
+            </div>
+            <p className="hero-based"><MapPin size={15} /> <strong>{t.based}</strong> — {t.basedSub}</p>
+          </motion.div>
+        </div>
+        <motion.a href="#work" className="scroll-cue"
+          initial={{ opacity: 0 }} animate={started ? { opacity: 1 } : {}} transition={{ delay: 1.3 }}>
+          <span>{t.scroll}</span>
+          <motion.span animate={{ y: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.8 }}>
+            <ArrowDown size={15} />
+          </motion.span>
+        </motion.a>
+      </div>
+    </section>
+  );
+}
+
+function Marquee({ t }) {
+  const row = [...t.marquee, ...t.marquee];
+  return (
+    <div className="marquee-wrap" aria-hidden>
+      <div className="marquee">
+        {[0, 1].map((half) => (
+          <div className="marquee-half" key={half}>
+            {row.map((item, i) => (
+              <span key={i} className="marquee-item">{item}<span className="marquee-star">✦</span></span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Word({ children, progress, range }) {
+  const opacity = useTransform(progress, range, [0.14, 1]);
+  return <motion.span style={{ opacity }} className="manifesto-word">{children} </motion.span>;
+}
+
+function Manifesto({ t }) {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.45"] });
+  const words = t.manifesto.split(" ");
+  return (
+    <section className="section manifesto-section">
+      <Reveal><span className="mono-label">{t.manifestoLabel}</span></Reveal>
+      <p className="manifesto" ref={ref}>
+        {words.map((word, i) => (
+          <Word key={i} progress={scrollYProgress}
+            range={[i / words.length, (i + 1) / words.length]}>{word}</Word>
+        ))}
+      </p>
+      <div className="stats">
+        {t.stats.map((s, i) => (
+          <Reveal key={i} delay={i * 0.08} className="stat">
+            <span className="stat-value"><Counter value={s.value} suffix={s.suffix} /></span>
+            <span className="stat-label">{s.label}</span>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Work({ t, lang, onOpen }) {
+  const [filter, setFilter] = useState("all");
+  const shown = projects.filter((p) => filter === "all" || p.category === filter);
+  return (
+    <section className="section" id="work">
+      <SectionHead label={t.workLabel} titleA={t.workTitleA} titleB={t.workTitleB} />
+      <div className="work-bar">
+        <Reveal as="p" className="work-sub">{t.workSub}</Reveal>
+        <Reveal className="filters">
+          {Object.entries(t.filters).map(([key, label]) => (
+            <button key={key} className={`filter-btn ${filter === key ? "active" : ""}`}
+              onClick={() => setFilter(key)}>{label}</button>
+          ))}
+        </Reveal>
+      </div>
+      <motion.div layout className="projects">
+        <AnimatePresence mode="popLayout">
+          {shown.map((p, i) => (
+            <motion.article key={p.id} layout
+              initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.55, delay: i * 0.06, ease: EASE }}
+              className={`project-card ${i % 3 === 0 ? "project-wide" : ""}`}
+              onClick={() => onOpen(p)} data-hot role="button" tabIndex={0}
+              onKeyDown={(e) => e.key === "Enter" && onOpen(p)}
+              aria-label={p[lang].title}>
+              <div className="project-visual" style={{ "--accent": p.accent }}>
+                <ProjectVisual type={p.visual} accent={p.accent} />
+                <span className="project-index">{p.index}</span>
+                <span className="project-year">{p.year}</span>
+                <span className="project-open"><ArrowUpRight size={18} /></span>
+              </div>
+              <div className="project-meta">
+                <span className="mono-label" style={{ color: p.accent }}>{p[lang].tag}</span>
+                <h3>{p[lang].title}</h3>
+                <p>{p[lang].desc}</p>
+                <div className="tag-row">
+                  {p.stack.slice(0, 5).map((s) => <span key={s} className="tag">{s}</span>)}
+                  {p.stack.length > 5 && <span className="tag">+{p.stack.length - 5}</span>}
+                </div>
+              </div>
+            </motion.article>
+          ))}
+        </AnimatePresence>
+      </motion.div>
+    </section>
+  );
+}
+
+function ProjectModal({ project, t, lang, onClose }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = project ? "hidden" : "";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [project, onClose]);
+  return (
+    <AnimatePresence>
+      {project && (
+        <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }} onClick={onClose}>
+          <motion.div className="modal" onClick={(e) => e.stopPropagation()}
+            initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 60, opacity: 0 }} transition={{ duration: 0.5, ease: EASE }}
+            role="dialog" aria-modal="true">
+            <button className="modal-close" onClick={onClose} aria-label={t.close}><X size={19} /></button>
+            <div className="project-visual modal-visual" style={{ "--accent": project.accent }}>
+              <ProjectVisual type={project.visual} accent={project.accent} />
+              <span className="project-index">{project.index}</span>
+            </div>
+            <div className="modal-body">
+              <span className="mono-label" style={{ color: project.accent }}>
+                {t.caseStudy} · {project[lang].tag} · {project.year}
+              </span>
+              <h3>{project[lang].title}</h3>
+              <p className="modal-desc">{project[lang].desc}</p>
+              <div className="modal-grid">
+                <div><h4>{t.challenge}</h4><p>{project[lang].challenge}</p></div>
+                <div><h4>{t.build}</h4><p>{project[lang].build}</p></div>
+              </div>
+              <h4>{t.highlights}</h4>
+              <ul className="highlight-list">
+                {project[lang].highlights.map((h) => <li key={h}><Check size={15} />{h}</li>)}
+              </ul>
+              <h4>{t.stack}</h4>
+              <div className="tag-row">
+                {project.stack.map((s) => <span key={s} className="tag">{s}</span>)}
+              </div>
+              {project.link && (
+                <a className="btn btn-dark modal-link" href={project.link} target="_blank" rel="noreferrer">
+                  <FolderGit2 size={16} /> {t.viewGithub} <ArrowUpRight size={15} />
+                </a>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function About({ t }) {
+  return (
+    <section className="section" id="about">
+      <SectionHead label={t.aboutLabel} titleA={t.aboutTitleA} titleB={t.aboutTitleB} />
+      <div className="about-grid">
+        <div className="about-copy">
+          <Reveal as="p">{t.aboutP1}</Reveal>
+          <Reveal as="p" delay={0.08}>{t.aboutP2}</Reveal>
+          <Reveal as="p" delay={0.16}>{t.aboutP3}</Reveal>
+        </div>
+        <Reveal className="currently-card" delay={0.1}>
+          <span className="mono-label">{t.currently}</span>
+          <ul>
+            {t.currentlyItems.map((item) => (
+              <li key={item}><span className="badge-dot" />{item}</li>
+            ))}
+          </ul>
+          <a className="btn btn-lime" href={profile.cv} download><Download size={16} /> {t.downloadCv}</a>
+        </Reveal>
+      </div>
+      <Reveal><h3 className="services-title">{t.servicesTitle}</h3></Reveal>
+      <div className="services">
+        {t.services.map((s, i) => (
+          <Reveal key={s.title} delay={i * 0.1} className="service-card">
+            <span className="service-num">0{i + 1}</span>
+            <h4>{s.title}</h4>
+            <p>{s.desc}</p>
+            <div className="tag-row">{s.tags.map((tag) => <span key={tag} className="tag">{tag}</span>)}</div>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Skills({ t, lang }) {
+  return (
+    <section className="section" id="skills">
+      <SectionHead label={t.skillsLabel} titleA={t.skillsTitleA} titleB={t.skillsTitleB} />
+      <div className="skills-grid">
+        {skillGroups.map((g, i) => {
+          const Icon = ICONS[g.icon];
+          return (
+            <Reveal key={g.id} delay={i * 0.08} className={`skill-card skill-${g.id}`}>
+              <div className="skill-head">
+                <span className="skill-icon"><Icon size={20} /></span>
+                <h3>{g[lang]}</h3>
+                <span className="skill-pct">{g.level}%</span>
+              </div>
+              <div className="skill-bar">
+                <motion.div initial={{ width: 0 }} whileInView={{ width: `${g.level}%` }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 1.2, delay: 0.2 + i * 0.1, ease: EASE }} />
+              </div>
+              <div className="tag-row skill-tags">
+                {g.skills.map((s) => <span key={s} className="tag">{s}</span>)}
+              </div>
+            </Reveal>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function Journey({ t, lang }) {
+  return (
+    <section className="section" id="journey">
+      <SectionHead label={t.journeyLabel} titleA={t.journeyTitleA} titleB={t.journeyTitleB} />
+      <div className="timeline">
+        {journey.map((j, i) => (
+          <Reveal key={j.period} delay={i * 0.08} className="timeline-item">
+            <span className="timeline-period">{lang === "fr" ? j.periodFr : j.period}</span>
+            <div className="timeline-body">
+              <h3>{j[lang].title}</h3>
+              <p>{j[lang].desc}</p>
+            </div>
+          </Reveal>
+        ))}
+      </div>
+      <div className="journey-bottom">
+        <Reveal className="cert-card">
+          <span className="mono-label">{t.certsTitle}</span>
+          {certifications.map((c) => (
+            <div key={c.name} className="cert-row">
+              <span>{c.name}</span><span className="cert-issuer">{c.issuer}</span>
+            </div>
+          ))}
+        </Reveal>
+        <Reveal className="cert-card" delay={0.1}>
+          <span className="mono-label">{t.languagesTitle}</span>
+          {languages.map((l) => (
+            <div key={l.en} className="lang-row">
+              <div className="lang-head">
+                <span>{l[lang]}</span>
+                <span>{lang === "fr" ? l.levelFr : l.levelEn}</span>
+              </div>
+              <div className="skill-bar">
+                <motion.div initial={{ width: 0 }} whileInView={{ width: `${l.pct}%` }}
+                  viewport={{ once: true }} transition={{ duration: 1.1, ease: EASE }} />
+              </div>
+            </div>
+          ))}
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Contact({ t }) {
+  const [copied, setCopied] = useState(false);
+  const [form, setForm] = useState({ name: "", email: "", msg: "" });
+  const copyEmail = async () => {
+    try { await navigator.clipboard.writeText(profile.email); } catch { /* clipboard unavailable */ }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  const submit = (e) => {
+    e.preventDefault();
+    const subject = encodeURIComponent(`Portfolio contact — ${form.name || "Hello"}`);
+    const body = encodeURIComponent(`${form.msg}\n\n— ${form.name} (${form.email})`);
+    window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
+  };
+  return (
+    <section className="section contact" id="contact">
+      <Reveal><span className="mono-label">{t.contactLabel}</span></Reveal>
+      <h2 className="contact-title">
+        <MaskedLine>{t.contactTitleA}</MaskedLine>
+        <MaskedLine delay={0.08} className="hero-outline">{t.contactTitleB}</MaskedLine>
+        <MaskedLine delay={0.16} className="serif-accent">{t.contactTitleC}</MaskedLine>
+      </h2>
+      <div className="contact-grid">
+        <Reveal className="contact-left">
+          <p className="contact-sub">{t.contactSub}</p>
+          <a className="contact-email" href={`mailto:${profile.email}`}>
+            <Mail size={20} /> {profile.email}
+          </a>
+          <div className="contact-actions">
+            <button className="btn btn-ghost" onClick={copyEmail}>
+              {copied ? <Check size={16} /> : <Copy size={16} />} {copied ? t.copied : t.copyEmail}
+            </button>
+            <a className="btn btn-ghost" href={profile.github} target="_blank" rel="noreferrer">
+              <FolderGit2 size={16} /> GitHub · {profile.githubHandle}
+            </a>
+            <a className="btn btn-ghost" href={profile.phoneHref}><Phone size={16} /> {profile.phone}</a>
+            <a className="btn btn-dark" href={profile.cv} download><Download size={16} /> {t.downloadCv}</a>
+          </div>
+        </Reveal>
+        <Reveal delay={0.1}>
+          <form className="contact-form" onSubmit={submit}>
+            <input required placeholder={t.formName} value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            <input required type="email" placeholder={t.formEmail} value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <textarea required rows={5} placeholder={t.formMsg} value={form.msg}
+              onChange={(e) => setForm({ ...form, msg: e.target.value })} />
+            <button type="submit" className="btn btn-lime form-submit">{t.formSend} <Send size={16} /></button>
+          </form>
+        </Reveal>
+      </div>
+    </section>
+  );
+}
+
+function Footer({ t }) {
+  const [time, setTime] = useState("");
+  useEffect(() => {
+    const update = () => setTime(new Date().toLocaleTimeString("en-GB", {
+      timeZone: "Africa/Casablanca", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    }));
+    update();
+    const id = setInterval(update, 1000);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <footer className="footer">
+      <span className="footer-name">MOHAMED AMINE RAHMANI © 2026</span>
+      <span className="footer-note">{t.footerNote}</span>
+      <span className="footer-time">{t.localTime} — {time}</span>
+      <a href="#top" className="back-top" aria-label={t.backTop}><ArrowUp size={16} /></a>
+    </footer>
+  );
+}
+
+export default function App() {
+  const [loading, setLoading] = useState(true);
+  const [lang, setLang] = useState(() => localStorage.getItem("mar-lang") || "en");
+  const [theme, setTheme] = useState(() => localStorage.getItem("mar-theme") || "light");
+  const [openProject, setOpenProject] = useState(null);
+  const t = copy[lang];
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("mar-theme", theme);
+  }, [theme]);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    localStorage.setItem("mar-lang", lang);
+  }, [lang]);
+
+  return (
+    <>
+      <AnimatePresence>{loading && <Preloader done={() => setLoading(false)} />}</AnimatePresence>
+      <Cursor />
+      <div className="grain" aria-hidden />
+      <Nav t={t} lang={lang} setLang={setLang} theme={theme} setTheme={setTheme} />
+      <main>
+        <Hero t={t} started={!loading} />
+        <Marquee t={t} />
+        <Manifesto t={t} />
+        <Work t={t} lang={lang} onOpen={setOpenProject} />
+        <About t={t} />
+        <Skills t={t} lang={lang} />
+        <Journey t={t} lang={lang} />
+        <Contact t={t} />
+      </main>
+      <Footer t={t} />
+      <ProjectModal project={openProject} t={t} lang={lang} onClose={() => setOpenProject(null)} />
+    </>
+  );
+}
