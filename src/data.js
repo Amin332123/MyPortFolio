@@ -12,11 +12,13 @@ export const profile = {
 export const copy = {
   en: {
     nav: { work: "Work", about: "About", skills: "Skills", journey: "Journey", contact: "Contact" },
-    available: "Open to work — Full-time",
+    available: "Available for PFE internship — Feb 2027",
     heroKicker: "AI Developer × Full-Stack Engineer",
     heroLine1: "MOHAMED",
     heroLine2: "AMINE",
     heroLine3: "RAHMANI",
+    heroShards: { ai: "Artificial Intelligence", software: "Software Development", cyber: "Cybersecurity" },
+    heroCaption: "Three lenses. One engineer.",
     heroSerif: "I build intelligent products,",
     heroSerif2: "from model to interface.",
     heroSub:
@@ -117,6 +119,8 @@ export const copy = {
     heroLine1: "MOHAMED",
     heroLine2: "AMINE",
     heroLine3: "RAHMANI",
+    heroShards: { ai: "Intelligence Artificielle", software: "Développement Logiciel", cyber: "Cybersécurité" },
+    heroCaption: "Trois regards. Un seul ingénieur.",
     heroSerif: "Je crée des produits intelligents,",
     heroSerif2: "du modèle à l'interface.",
     heroSub:

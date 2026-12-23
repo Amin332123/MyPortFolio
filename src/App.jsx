@@ -9,6 +9,7 @@ import {
   Sparkles, Sun, Wrench, X,
 } from "lucide-react";
 import { profile, copy, projects, skillGroups, journey, certifications, languages } from "./data.js";
+import { SHARDS } from "./shards.js";
 
 const ICONS = { BrainCircuit, Code2, Server, Wrench };
 const EASE = [0.22, 1, 0.36, 1];
@@ -309,6 +310,60 @@ function Nav({ t, lang, setLang, theme, setTheme }) {
   );
 }
 
+function HeroPortrait({ t, started }) {
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
+  const sx = useSpring(mx, { stiffness: 55, damping: 16 });
+  const sy = useSpring(my, { stiffness: 55, damping: 16 });
+  // Depth: AI shard is closest to the viewer (moves most), software sits
+  // a little behind in the middle (moves least), cyber in between.
+  const aiX = useTransform(sx, (v) => v * 26);
+  const aiY = useTransform(sy, (v) => v * 16);
+  const swX = useTransform(sx, (v) => v * 9);
+  const swY = useTransform(sy, (v) => v * 6);
+  const cyX = useTransform(sx, (v) => v * 17);
+  const cyY = useTransform(sy, (v) => v * 11);
+  const rotY = useTransform(sx, (v) => v * 7);
+  const rotX = useTransform(sy, (v) => v * -5);
+
+  const onMove = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set((e.clientX - r.left) / r.width - 0.5);
+    my.set((e.clientY - r.top) / r.height - 0.5);
+  };
+  const layers = [
+    { id: "software", x: swX, y: swY, delay: 0.55, num: "02" },
+    { id: "cyber", x: cyX, y: cyY, delay: 0.7, num: "03" },
+    { id: "ai", x: aiX, y: aiY, delay: 0.85, num: "01" },
+  ];
+  return (
+    <div className="hero-portrait-wrap">
+      <motion.div className="hero-portrait" onMouseMove={onMove}
+        onMouseLeave={() => { mx.set(0); my.set(0); }}
+        style={{ rotateX: rotX, rotateY: rotY, transformPerspective: 1200 }}>
+        <div className="portrait-glow" aria-hidden />
+        {layers.map((layer) => (
+          <motion.figure key={layer.id} className={`shard shard-${layer.id}`}
+            style={{ x: layer.x, y: layer.y }}
+            initial={{ opacity: 0, y: 90, rotate: layer.id === "ai" ? -4 : layer.id === "cyber" ? 4 : 0 }}
+            animate={started ? { opacity: 1, y: 0, rotate: 0 } : {}}
+            transition={{ duration: 1.15, delay: layer.delay, ease: EASE }}>
+            <img src={SHARDS[layer.id]} alt={`${t.heroShards[layer.id]} — Mohamed Amine Rahmani`} draggable="false" />
+            <figcaption className="shard-chip">
+              <span className="shard-num">{layer.num}</span>{t.heroShards[layer.id]}
+            </figcaption>
+          </motion.figure>
+        ))}
+      </motion.div>
+      <motion.p className="portrait-caption"
+        initial={{ opacity: 0 }} animate={started ? { opacity: 1 } : {}}
+        transition={{ delay: 1.25, duration: 0.8 }}>
+        {t.heroCaption}
+      </motion.p>
+    </div>
+  );
+}
+
 function Hero({ t, started }) {
   const [role, setRole] = useState(0);
   useEffect(() => {
@@ -334,16 +389,19 @@ function Hero({ t, started }) {
           <span className="badge"><span className="badge-dot" />{t.available}</span>
           <span className="mono-label hero-kicker">{t.heroKicker}</span>
         </motion.div>
-        <h1 className="hero-title">
-          {line(t.heroLine1, 0.25)}
-          {line(t.heroLine2, 0.37, "hero-outline")}
-          <span className="line-mask">
-            <motion.span initial={{ y: "112%" }} animate={started ? { y: 0 } : {}}
-              transition={{ duration: 1, delay: 0.49, ease: EASE }}>
-              {t.heroLine3}<span className="hero-reg">®</span>
-            </motion.span>
-          </span>
-        </h1>
+        <div className="hero-main">
+          <h1 className="hero-title">
+            {line(t.heroLine1, 0.25)}
+            {line(t.heroLine2, 0.37, "hero-outline")}
+            <span className="line-mask">
+              <motion.span initial={{ y: "112%" }} animate={started ? { y: 0 } : {}}
+                transition={{ duration: 1, delay: 0.49, ease: EASE }}>
+                {t.heroLine3}<span className="hero-reg">®</span>
+              </motion.span>
+            </span>
+          </h1>
+          <HeroPortrait t={t} started={started} />
+        </div>
         <div className="hero-bottom">
           <motion.div className="hero-serif-block"
             initial={{ opacity: 0, y: 24 }} animate={started ? { opacity: 1, y: 0 } : {}}

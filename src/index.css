@@ -214,9 +214,74 @@ img, svg { display: block; }
   border-color: var(--lime);
   box-shadow: 5px 5px 0 rgba(198, 241, 53, 0.35);
 }
+.hero-main {
+  display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(360px, 0.82fr);
+  gap: clamp(20px, 3.5vw, 56px); align-items: center;
+  margin-top: clamp(18px, 3vh, 36px);
+}
 .hero-title {
-  font-size: clamp(58px, 12.6vw, 196px); line-height: 0.9;
-  font-weight: 900; letter-spacing: -0.04em; margin-top: clamp(24px, 4vh, 48px);
+  font-size: clamp(54px, 7.7vw, 126px); line-height: 0.92;
+  font-weight: 900; letter-spacing: -0.04em;
+}
+
+/* Three glass shards: AI (front) · Software (middle, behind) · Cyber */
+.hero-portrait-wrap { position: relative; }
+.hero-portrait {
+  position: relative; height: min(62vh, 640px); min-height: 500px;
+  transform-style: preserve-3d;
+}
+.portrait-glow {
+  position: absolute; inset: 8% -6% 0;
+  background:
+    radial-gradient(42% 52% at 22% 42%, rgba(56, 189, 248, 0.34), transparent 70%),
+    radial-gradient(42% 52% at 55% 38%, rgba(198, 241, 53, 0.30), transparent 70%),
+    radial-gradient(42% 52% at 84% 42%, rgba(244, 63, 94, 0.26), transparent 70%);
+  filter: blur(26px); pointer-events: none;
+}
+.shard { position: absolute; bottom: 0; margin: 0; will-change: transform; }
+.shard img {
+  height: 100%; width: auto; max-width: none; user-select: none;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), filter 0.55s ease;
+  animation: shard-float 6.5s ease-in-out infinite;
+}
+.shard:hover { z-index: 6 !important; }
+.shard:hover img { transform: scale(1.045) translateY(-8px); }
+.shard-software {
+  left: 30%; bottom: 4.5%; height: 91%; z-index: 1;
+  filter: drop-shadow(0 22px 34px rgba(14, 14, 14, 0.28)) saturate(0.94) brightness(0.985);
+}
+.shard-software img { animation-delay: -2.2s; }
+.shard-cyber {
+  right: -1%; bottom: 1.5%; height: 96.5%; z-index: 2;
+  filter: drop-shadow(0 30px 42px rgba(14, 14, 14, 0.34));
+}
+.shard-cyber img { animation-delay: -4.1s; }
+.shard-ai {
+  left: -2%; bottom: 0; height: 103%; z-index: 3;
+  filter: drop-shadow(0 38px 52px rgba(14, 14, 14, 0.42));
+}
+@keyframes shard-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -9px; }
+}
+.shard-chip {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  font-family: "JetBrains Mono", monospace; font-size: 9.5px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: #f4f2ec; background: rgba(14, 14, 14, 0.72);
+  border: 1px solid rgba(244, 242, 236, 0.35); border-radius: 999px;
+  padding: 6px 11px; backdrop-filter: blur(8px);
+  opacity: 0.92; transition: opacity 0.3s ease, background 0.3s ease;
+}
+.shard:hover .shard-chip { opacity: 1; background: rgba(14, 14, 14, 0.92); }
+.shard-num { color: var(--lime); }
+.shard-ai .shard-num { color: #38bdf8; }
+.shard-cyber .shard-num { color: #fb7185; }
+.portrait-caption {
+  margin-top: 14px; text-align: center;
+  font-family: "Instrument Serif", serif; font-style: italic;
+  font-size: clamp(19px, 1.8vw, 25px); color: var(--ink-2);
 }
 .hero-outline {
   color: transparent;
@@ -225,7 +290,7 @@ img, svg { display: block; }
 .hero-reg { font-size: 0.28em; vertical-align: super; letter-spacing: 0; color: #8fbf00; -webkit-text-stroke: 0; }
 [data-theme="dark"] .hero-reg { color: var(--lime); }
 .hero-bottom {
-  margin-top: auto; padding-top: clamp(36px, 6vh, 64px);
+  margin-top: auto; padding-top: clamp(28px, 4.5vh, 48px);
   display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(28px, 5vw, 80px);
   align-items: end;
 }
@@ -505,6 +570,10 @@ img, svg { display: block; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1020px) {
+  .hero-main { grid-template-columns: 1fr; }
+  .hero-title { font-size: clamp(56px, 13.5vw, 110px); }
+  .hero-portrait-wrap { width: min(580px, 100%); margin: 6px auto 0; }
+  .hero-portrait { height: 540px; min-height: 0; }
   .hero-bottom, .about-grid, .contact-grid { grid-template-columns: 1fr; }
   .services { grid-template-columns: 1fr; }
   .stats { grid-template-columns: 1fr 1fr; gap: 34px 0; }
@@ -530,9 +599,11 @@ img, svg { display: block; }
     box-shadow: 4px 4px 0 #0e0e0e;
   }
   .hero-outline { -webkit-text-stroke-width: 1.6px; }
+  .hero-portrait { height: 448px; }
+  .shard-chip { font-size: 8px; padding: 5px 8px; bottom: 10px; }
   .footer-time { margin-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .marquee, .grain, .hero-glow, .pulse-dot, .badge-dot { animation: none !important; }
+  .marquee, .grain, .hero-glow, .pulse-dot, .badge-dot, .shard img { animation: none !important; }
   html { scroll-behavior: auto; }
 }
