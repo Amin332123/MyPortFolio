@@ -13,7 +13,7 @@ export const copy = {
   en: {
     nav: { work: "Work", about: "About", skills: "Skills", journey: "Journey", contact: "Contact" },
     available: "Available for PFE internship — Feb 2027",
-    heroKicker: "AI Developer × Full-Stack Engineer",
+    heroKicker: "AI   ×   Full-Stack Developer",
     heroLine1: "MOHAMED",
     heroLine2: "AMINE",
     heroLine3: "RAHMANI",

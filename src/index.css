@@ -221,12 +221,12 @@ img, svg { display: block; }
 }
 .hero-title {
   position: relative; z-index: 5;
-  font-size: clamp(62px, 11vw, 182px); line-height: 0.9;
+  font-size: clamp(62px, 9.5vw, 156px); line-height: 0.9;
   font-weight: 900; letter-spacing: -0.04em;
 }
 
 /* Three glass shards: AI (front) · Software (middle, behind) · Cyber */
-.hero-portrait-wrap { position: relative; }
+.hero-portrait-wrap { position: relative; transform: translateX(28px); }
 .hero-portrait {
   position: relative; height: min(66vh, 680px); min-height: 520px;
   transform-style: preserve-3d;
@@ -586,6 +586,9 @@ img, svg { display: block; }
   .stats { grid-template-columns: 1fr 1fr; gap: 34px 0; }
   .stat:nth-child(2) { border-right: none; margin-right: 0; }
   .currently-card { position: static; }
+}
+@media (min-width: 1201px) {
+  .hero-title { transform: translateX(-100px); }
 }
 @media (max-width: 760px) {
   .nav-links {
