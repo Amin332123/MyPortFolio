@@ -315,14 +315,14 @@ function HeroPortrait({ t, started }) {
   const my = useMotionValue(0);
   const sx = useSpring(mx, { stiffness: 55, damping: 16 });
   const sy = useSpring(my, { stiffness: 55, damping: 16 });
-  // Depth: AI shard is closest to the viewer (moves most), software sits
-  // a little behind in the middle (moves least), cyber in between.
-  const aiX = useTransform(sx, (v) => v * 26);
-  const aiY = useTransform(sy, (v) => v * 16);
-  const swX = useTransform(sx, (v) => v * 9);
-  const swY = useTransform(sy, (v) => v * 6);
-  const cyX = useTransform(sx, (v) => v * 17);
-  const cyY = useTransform(sy, (v) => v * 11);
+  // Depth: the middle shard (software — Mohamad himself) is in FRONT and
+  // moves most with the mouse; AI and cyber sit behind it, moving less.
+  const aiX = useTransform(sx, (v) => v * 12);
+  const aiY = useTransform(sy, (v) => v * 8);
+  const swX = useTransform(sx, (v) => v * 28);
+  const swY = useTransform(sy, (v) => v * 17);
+  const cyX = useTransform(sx, (v) => v * 12);
+  const cyY = useTransform(sy, (v) => v * 8);
   const rotY = useTransform(sx, (v) => v * 7);
   const rotX = useTransform(sy, (v) => v * -5);
 
@@ -332,9 +332,9 @@ function HeroPortrait({ t, started }) {
     my.set((e.clientY - r.top) / r.height - 0.5);
   };
   const layers = [
-    { id: "software", x: swX, y: swY, delay: 0.55, num: "02" },
+    { id: "ai", x: aiX, y: aiY, delay: 0.55, num: "01" },
     { id: "cyber", x: cyX, y: cyY, delay: 0.7, num: "03" },
-    { id: "ai", x: aiX, y: aiY, delay: 0.85, num: "01" },
+    { id: "software", x: swX, y: swY, delay: 0.85, num: "02" },
   ];
   return (
     <div className="hero-portrait-wrap">
@@ -345,7 +345,7 @@ function HeroPortrait({ t, started }) {
         {layers.map((layer) => (
           <motion.figure key={layer.id} className={`shard shard-${layer.id}`}
             style={{ x: layer.x, y: layer.y }}
-            initial={{ opacity: 0, y: 90, rotate: layer.id === "ai" ? -4 : layer.id === "cyber" ? 4 : 0 }}
+            initial={{ opacity: 0, y: 90, rotate: layer.id === "ai" ? -5 : layer.id === "cyber" ? 5 : 0 }}
             animate={started ? { opacity: 1, y: 0, rotate: 0 } : {}}
             transition={{ duration: 1.15, delay: layer.delay, ease: EASE }}>
             <img src={SHARDS[layer.id]} alt={`${t.heroShards[layer.id]} — Mohamed Amine Rahmani`} draggable="false" />
