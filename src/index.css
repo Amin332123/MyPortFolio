@@ -127,7 +127,8 @@ img, svg { display: block; }
   font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 700;
   letter-spacing: 0.26em; text-transform: uppercase; color: var(--ink-2);
 }
-.line-mask { display: block; overflow: hidden; }
+/* clip only top/bottom (reveal), never left/right — full name always visible */
+.line-mask { display: block; clip-path: inset(0 -22% 0 -6%); }
 .line-mask > span { display: block; will-change: transform; }
 .serif-accent {
   font-family: "Instrument Serif", serif; font-style: italic; font-weight: 400;
@@ -221,8 +222,8 @@ img, svg { display: block; }
 }
 .hero-title {
   position: relative; z-index: 5;
-  font-size: clamp(62px, 9.5vw, 156px); line-height: 0.9;
-  font-weight: 900; letter-spacing: -0.04em;
+  font-size: clamp(58px, 8.7vw, 148px); line-height: 0.9;
+  font-weight: 900; letter-spacing: -0.045em; white-space: nowrap;
 }
 
 /* Three glass shards: AI (front) · Software (middle, behind) · Cyber */
@@ -588,7 +589,7 @@ img, svg { display: block; }
   .currently-card { position: static; }
 }
 @media (min-width: 1201px) {
-  .hero-title { transform: translateX(-100px); }
+  .hero-title { transform: translateX(clamp(-64px, -3.4vw, -28px)); }
 }
 @media (max-width: 760px) {
   .nav-links {
