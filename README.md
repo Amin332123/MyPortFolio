@@ -33,7 +33,9 @@ The `dist/` folder can be deployed as-is on Vercel, Netlify, GitHub Pages or any
 - Skills bento grid, experience timeline, certifications, languages
 - **EN / FR language toggle** (persisted) and **light / dark theme** (persisted)
 - Downloadable CV (`public/Mohamed-Amine-Rahmani-CV.pdf`)
-- Contact form (opens the visitor's mail client), copy-email, live Morocco clock
+- Contact form → Google Sheet log + instant email via Apps Script
+  (setup: `docs/contact-form-setup.md`; mailto fallback until configured),
+  copy-email, live Morocco clock
 - Fully responsive + `prefers-reduced-motion` support
 
 ## Edit your content

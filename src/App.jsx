@@ -644,17 +644,48 @@ function Journey({ t, lang }) {
 
 function Contact({ t }) {
   const [copied, setCopied] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", msg: "" });
+  const [form, setForm] = useState({ name: "", email: "", msg: "", company: "" });
+  const [status, setStatus] = useState("idle"); // idle | sending | success | error
   const copyEmail = async () => {
     try { await navigator.clipboard.writeText(profile.email); } catch { /* clipboard unavailable */ }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Portfolio contact — ${form.name || "Hello"}`);
-    const body = encodeURIComponent(`${form.msg}\n\n— ${form.name} (${form.email})`);
-    window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
+    if (status === "sending") return;
+    const endpoint = import.meta.env.VITE_CONTACT_ENDPOINT;
+    // Fallback until the Google Apps Script endpoint is configured:
+    // open the visitor's mail client so no message is ever lost.
+    if (!endpoint) {
+      const subject = encodeURIComponent(`Portfolio contact — ${form.name || "Hello"}`);
+      const body = encodeURIComponent(`${form.msg}\n\n— ${form.name} (${form.email})`);
+      window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
+      return;
+    }
+    setStatus("sending");
+    try {
+      // text/plain keeps this a "simple" request (no CORS preflight),
+      // which is what Google Apps Script web apps accept.
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          email: form.email.trim(),
+          message: form.msg.trim(),
+          company: form.company, // honeypot — humans never fill this
+          source: "portfolio-contact-form",
+          sentAt: new Date().toISOString(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.ok) throw new Error("contact endpoint failed");
+      setStatus("success");
+      setForm({ name: "", email: "", msg: "", company: "" });
+    } catch {
+      setStatus("error");
+    }
   };
   return (
     <section className="section contact" id="contact">
@@ -683,13 +714,27 @@ function Contact({ t }) {
         </Reveal>
         <Reveal delay={0.1}>
           <form className="contact-form" onSubmit={submit}>
-            <input required placeholder={t.formName} value={form.name}
+            <input required maxLength={100} placeholder={t.formName} value={form.name}
+              autoComplete="name"
               onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <input required type="email" placeholder={t.formEmail} value={form.email}
+            <input required maxLength={150} type="email" placeholder={t.formEmail} value={form.email}
+              autoComplete="email"
               onChange={(e) => setForm({ ...form, email: e.target.value })} />
-            <textarea required rows={5} placeholder={t.formMsg} value={form.msg}
+            <textarea required maxLength={4000} rows={5} placeholder={t.formMsg} value={form.msg}
               onChange={(e) => setForm({ ...form, msg: e.target.value })} />
-            <button type="submit" className="btn btn-lime form-submit">{t.formSend} <Send size={16} /></button>
+            {/* Honeypot: hidden from humans, bots fill it and get silently dropped */}
+            <input className="honeypot" type="text" name="company" tabIndex={-1}
+              autoComplete="off" aria-hidden="true" value={form.company}
+              onChange={(e) => setForm({ ...form, company: e.target.value })} />
+            <button type="submit" className="btn btn-lime form-submit" disabled={status === "sending"}>
+              {status === "sending" ? t.formSending : t.formSend} <Send size={16} />
+            </button>
+            {status === "success" && (
+              <p className="form-status form-success" role="status"><Check size={16} /> {t.formSuccess}</p>
+            )}
+            {status === "error" && (
+              <p className="form-status form-error" role="alert">{t.formError}</p>
+            )}
           </form>
         </Reveal>
       </div>

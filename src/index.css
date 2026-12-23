@@ -475,6 +475,16 @@ img, svg { display: block; }
   border-color: var(--ink); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lime) 45%, transparent);
 }
 .form-submit { justify-content: center; padding: 17px 26px; font-size: 16px; }
+.form-submit:disabled { opacity: 0.6; cursor: wait; }
+.honeypot { position: absolute !important; left: -9999px; width: 1px !important; height: 1px; opacity: 0; pointer-events: none; }
+.form-status {
+  display: flex; align-items: center; gap: 9px;
+  font-weight: 700; font-size: 15px; line-height: 1.45;
+  border-radius: 14px; padding: 14px 18px; border: 1.5px solid;
+}
+.form-success { background: color-mix(in srgb, var(--lime) 32%, transparent); border-color: #65a30d; }
+.form-error { background: rgba(220, 38, 38, 0.1); border-color: #dc2626; color: #b91c1c; }
+[data-theme="dark"] .form-error { color: #fca5a5; }
 
 /* ---------- Footer ---------- */
 .footer {
