@@ -654,9 +654,13 @@ function Contact({ t }) {
   const submit = async (e) => {
     e.preventDefault();
     if (status === "sending") return;
-    const endpoint = import.meta.env.VITE_CONTACT_ENDPOINT;
-    // Fallback until the Google Apps Script endpoint is configured:
-    // open the visitor's mail client so no message is ever lost.
+    // Deployed Apps Script endpoint (public by design — it ships in the
+    // bundle either way). VITE_CONTACT_ENDPOINT can override it per env.
+    const endpoint =
+      import.meta.env.VITE_CONTACT_ENDPOINT ||
+      "https://script.google.com/macros/s/AKfycbwSiDYbmuuAblI_qo1rnReiJKpgbDSkQSVHAqE7b8WCG_WahYFpKeuVz1BuizkwiBkT/exec";
+    // Safety fallback if the endpoint is ever unset: open the
+    // visitor's mail client so no message is ever lost.
     if (!endpoint) {
       const subject = encodeURIComponent(`Portfolio contact — ${form.name || "Hello"}`);
       const body = encodeURIComponent(`${form.msg}\n\n— ${form.name} (${form.email})`);

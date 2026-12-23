@@ -22,10 +22,10 @@ Apps Script file: [`google-apps-script/Code.gs`](../google-apps-script/Code.gs).
    this is your own script running as you).
 6. Copy the **Web app URL** (ends in `/exec`). Opening it in a browser
    should show `{"ok":true,"service":"portfolio-contact","status":"alive"}`.
-7. Give the URL to the site:
-   - Local: `cp .env.example .env` and paste the URL as `VITE_CONTACT_ENDPOINT`.
-   - Vercel/Netlify: add `VITE_CONTACT_ENDPOINT` in the project env settings,
-     then redeploy.
+7. Give the URL to the site. The live deployment is already the default
+   endpoint in `src/App.jsx`, so the form works with zero config on any
+   host. To override it (e.g. staging), set `VITE_CONTACT_ENDPOINT` in
+   `.env` locally or in the Vercel/Netlify project env settings.
 
 ## Test it
 
@@ -39,7 +39,7 @@ Submit the form on the site. Within seconds you should get:
 
 - **Spam:** the form has a hidden honeypot field; bots that fill it are
   silently dropped. Fields are length-capped and validated on both sides.
-- **Fallback:** if `VITE_CONTACT_ENDPOINT` is not set, the form opens the
+- **Fallback:** if the endpoint were ever unset, the form opens the
   visitor's mail client instead — a message is never lost.
 - **Updating the script:** after editing `Code.gs`, use
   **Deploy → Manage deployments → Edit → New version**, otherwise the
