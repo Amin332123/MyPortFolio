@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://mohamed-amine-rahmani.vercel.app/sitemap.xml
