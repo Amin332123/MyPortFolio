@@ -152,11 +152,14 @@ function MaskedLine({ children, delay = 0, className = "" }) {
 function SectionHead({ label, titleA, titleB }) {
   return (
     <div className="section-head">
-      <Reveal><span className="mono-label">{label}</span></Reveal>
-      <h2 className="section-title">
-        <MaskedLine>{titleA}</MaskedLine>
-        <MaskedLine delay={0.08} className="serif-accent">{titleB}</MaskedLine>
-      </h2>
+      <Reveal><span className="section-label">{label}</span></Reveal>
+      <motion.h2 className="section-title"
+        initial={{ opacity: 0, y: 26 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-40px" }}
+        transition={{ duration: 0.75, ease: EASE }}>
+        {titleA} <span className="serif-accent">{titleB}</span>
+      </motion.h2>
     </div>
   );
 }
@@ -468,7 +471,7 @@ function Manifesto({ t }) {
   const words = t.manifesto.split(" ");
   return (
     <section className="section manifesto-section">
-      <Reveal><span className="mono-label">{t.manifestoLabel}</span></Reveal>
+      <Reveal><span className="section-label">{t.manifestoLabel}</span></Reveal>
       <p className="manifesto" ref={ref}>
         {words.map((word, i) => (
           <Word key={i} progress={scrollYProgress}
@@ -751,7 +754,7 @@ function Contact({ t }) {
   };
   return (
     <section className="section contact" id="contact">
-      <Reveal><span className="mono-label">{t.contactLabel}</span></Reveal>
+      <Reveal><span className="section-label">{t.contactLabel}</span></Reveal>
       <h2 className="contact-title">
         <MaskedLine>{t.contactTitleA}</MaskedLine>
         <MaskedLine delay={0.08} className="hero-outline">{t.contactTitleB}</MaskedLine>
