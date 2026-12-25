@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { profile, copy, projects, skillGroups, journey, certifications, languages } from "./data.js";
 import { SHARDS } from "./shards.js";
+import { race } from "./raceData.js";
 
 const ICONS = { BrainCircuit, Code2, Server, Wrench };
 const EASE = [0.22, 1, 0.36, 1];
@@ -540,54 +541,107 @@ function Work({ t, lang, onOpen }) {
 }
 
 function ProjectModal({ project, t, lang, onClose }) {
+  const scrollRef = useRef(null);
+  const [openStep, setOpenStep] = useState(0);
+  const { scrollYProgress } = useScroll({ container: scrollRef });
+  const carX = useTransform(scrollYProgress, [0, 1], ["0%", "calc(100vw - 90px)"]);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = project ? "hidden" : "";
+    if (project) setOpenStep(0);
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
     };
   }, [project, onClose]);
+  const L = lang === "fr"
+    ? { mission: "La mission", race: "La course — clique chaque checkpoint", plain: "En mots simples", tech: "Côté technique", code: "Exemple de code", finish: "Podium", checkpoint: "Checkpoint" }
+    : { mission: "The mission", race: "The race — click each checkpoint", plain: "In plain words", tech: "Under the hood", code: "Code example", finish: "The podium", checkpoint: "Checkpoint" };
+  const data = project ? race[project.id] : null;
   return (
     <AnimatePresence>
-      {project && (
-        <motion.div className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }} onClick={onClose}>
-          <motion.div className="modal" onClick={(e) => e.stopPropagation()}
-            initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 60, opacity: 0 }} transition={{ duration: 0.5, ease: EASE }}
-            role="dialog" aria-modal="true">
-            <button className="modal-close" onClick={onClose} aria-label={t.close}><X size={19} /></button>
-            <div className="project-visual modal-visual" style={{ "--accent": project.accent }}>
-              <ProjectVisual type={project.visual} accent={project.accent} />
-              <span className="project-index">{project.index}</span>
-            </div>
-            <div className="modal-body">
-              <span className="mono-label" style={{ color: project.accent }}>
-                {t.caseStudy} · {project[lang].tag} · {project.year}
-              </span>
+      {project && data && (
+        <motion.div className="race-sheet" role="dialog" aria-modal="true"
+          initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
+          transition={{ duration: 0.65, ease: EASE }}
+          style={{ "--accent": project.accent }}>
+          <div className="race-progress">
+            <motion.div className="race-progress-bar" style={{ scaleX: scrollYProgress }} />
+            <motion.span className="race-car" style={{ x: carX }}>🏎️</motion.span>
+          </div>
+          <button className="race-close" onClick={onClose} aria-label={t.close}><X size={20} /></button>
+          <div className="race-scroll" ref={scrollRef}>
+            <header className="race-hero">
+              <div className="checkered" aria-hidden />
+              <span className="section-label">🏁 {t.caseStudy} · {project.year}</span>
               <h3>{project[lang].title}</h3>
-              <p className="modal-desc">{project[lang].desc}</p>
-              <div className="modal-grid">
-                <div><h4>{t.challenge}</h4><p>{project[lang].challenge}</p></div>
-                <div><h4>{t.build}</h4><p>{project[lang].build}</p></div>
+              <p className="race-tag">{project[lang].tag}</p>
+              <div className="race-mission">
+                <span>🎯 {L.mission}</span>
+                <p>{data.mission[lang]}</p>
               </div>
-              <h4>{t.highlights}</h4>
+              <div className="tag-row race-stack">
+                {project.stack.map((s) => <span key={s} className="tag">{s}</span>)}
+              </div>
+            </header>
+
+            <p className="race-hint">🚦 {L.race}</p>
+
+            <div className="race-track">
+              <div className="road" aria-hidden>
+                <motion.div className="road-fill" style={{ scaleY: scrollYProgress }} />
+              </div>
+              {data.steps.map((step, i) => {
+                const c = step[lang];
+                const open = openStep === i;
+                return (
+                  <motion.div key={i}
+                    className={`race-step ${i % 2 ? "right" : "left"} ${open ? "open" : ""}`}
+                    initial={{ opacity: 0, y: 44 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-60px" }}
+                    transition={{ duration: 0.6, ease: EASE }}>
+                    <button className="race-node" onClick={() => setOpenStep(open ? -1 : i)}
+                      aria-expanded={open} aria-label={`${L.checkpoint} ${i + 1}: ${c.t}`}>
+                      <span className="race-node-icon">{step.icon}</span>
+                      <span className="race-node-num">{i + 1}</span>
+                    </button>
+                    <article className="race-card" onClick={() => setOpenStep(open ? -1 : i)}>
+                      <span className="race-checkpoint">{L.checkpoint} {i + 1}/{data.steps.length}</span>
+                      <h4>{step.icon} {c.t}</h4>
+                      <p className="race-plain"><strong>{L.plain}:</strong> {c.plain}</p>
+                      <AnimatePresence initial={false}>
+                        {open && (
+                          <motion.div className="race-detail"
+                            initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.45, ease: EASE }}>
+                            <p className="race-tech"><strong>⚙️ {L.tech}:</strong> {c.tech}</p>
+                            <span className="race-code-label">💻 {L.code}</span>
+                            <pre className="race-code"><code>{c.code}</code></pre>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                      <span className="race-toggle">{open ? "−" : "+"}</span>
+                    </article>
+                  </motion.div>
+                );
+              })}
+            </div>
+
+            <section className="race-finish">
+              <div className="checkered" aria-hidden />
+              <h4>🏆 {L.finish}</h4>
               <ul className="highlight-list">
                 {project[lang].highlights.map((h) => <li key={h}><Check size={15} />{h}</li>)}
               </ul>
-              <h4>{t.stack}</h4>
-              <div className="tag-row">
-                {project.stack.map((s) => <span key={s} className="tag">{s}</span>)}
-              </div>
               {project.link && (
                 <a className="btn btn-dark modal-link" href={project.link} target="_blank" rel="noreferrer">
                   <FolderGit2 size={16} /> {t.viewGithub} <ArrowUpRight size={15} />
                 </a>
               )}
-            </div>
-          </motion.div>
+            </section>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
